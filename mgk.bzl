@@ -270,6 +270,7 @@ def define_mgk(
                     "Image.lz4",
                     "Image.gz",
                     "modules",
+                    "dtbs",
                 ],
                 ddk_module_headers = select({
                     "//build/bazel_mgk_rules:kernel_version_6.12"     : ["//{}-{}:all_headers_aarch64".format(ack_dir, "6.12")],
