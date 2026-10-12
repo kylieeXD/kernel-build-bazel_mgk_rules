@@ -450,8 +450,12 @@ def define_mgk(
             name = "{}_merged_uapi_headers.{}".format(name, build),
             uapi_headers = [
                 ":{}_kernel_aarch64.{}_uapi_headers".format(name, build),
-                "//kernel_device_modules-6.6:mtk_uapi_tarball",
-            ],
+            ] + select({
+                "//build/bazel_mgk_rules:kernel_version_6.12"     : ["//kernel_device_modules-{}:mtk_uapi_tarball".format("6.12")],
+                "//build/bazel_mgk_rules:kernel_version_6.18"     : ["//kernel_device_modules-{}:mtk_uapi_tarball".format("6.18")],
+                "//build/bazel_mgk_rules:kernel_version_mainline": ["//kernel_device_modules-{}:mtk_uapi_tarball".format("mainline")],
+                "//conditions:default"                           : ["//kernel_device_modules:mtk_uapi_tarball"],
+            }),
         )
         if build == "ack":
             copy_to_dist_dir(
