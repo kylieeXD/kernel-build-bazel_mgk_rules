@@ -27,7 +27,14 @@ kernel_version = "{kernel_version}"
 """.format(kernel_version = kernel_version), executable = False)
 
     device_module_dir = "kernel_device_modules-" + kernel_version
-    repository_ctx.file("kleaf_device_modules.bzl", """
+    device_module_mgk = repository_ctx.workspace_root.get_child(device_module_dir).get_child("kernel").get_child("kleaf").get_child("mgk_64.bzl")
+    has_kleaf_device_modules = (
+        device_module_mgk.exists and
+        "mgk_64_kleaf_device_modules_srcs" in repository_ctx.read(device_module_mgk)
+    )
+
+    if has_kleaf_device_modules:
+        repository_ctx.file("kleaf_device_modules.bzl", """
 load("@//{device_module_dir}:kernel/kleaf/mgk_64.bzl",
     _mgk_64_kleaf_device_modules_srcs="mgk_64_kleaf_device_modules_srcs",
     _mgk_64_kleaf_device_modules="mgk_64_kleaf_device_modules",
@@ -42,6 +49,15 @@ kleaf_userdebug_device_modules = _mgk_64_kleaf_device_modules + _mgk_64_kleaf_us
 kleaf_user_device_modules = _mgk_64_kleaf_device_modules + _mgk_64_kleaf_user_device_modules
 kleaf_ack_device_modules = _mgk_64_kleaf_device_modules + _mgk_64_kleaf_ack_device_modules
 """.format(device_module_dir = device_module_dir), executable = False)
+    else:
+        # Fallback for device trees without kleaf_device_modules lists.
+        repository_ctx.file("kleaf_device_modules.bzl", """
+kleaf_device_modules_srcs = []
+kleaf_eng_device_modules = []
+kleaf_userdebug_device_modules = []
+kleaf_user_device_modules = []
+kleaf_ack_device_modules = []
+""", executable = False)
 
 key_value_repo = repository_rule(
     implementation = _impl,
