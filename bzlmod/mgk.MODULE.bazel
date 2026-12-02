@@ -24,6 +24,35 @@ new_kleaf_local_repository = use_repo_rule(
     "new_kleaf_local_repository",
 )
 
+kleaf_local_repository = use_repo_rule(
+    "//build/kernel/kleaf/impl:local_repository.bzl",
+    "kleaf_local_repository",
+)
+
+kleaf_local_repository(
+    name = "kmod",
+    fallback_build_file = "build/kernel/kleaf/fallback_kmod.BUILD",
+    path = "external/kmod",
+)
+
+kleaf_local_repository(
+    name = "dtc",
+    fallback_build_file = "build/kernel/kleaf/fallback_dtc.BUILD",
+    path = "external/dtc",
+)
+
+new_kleaf_local_repository(
+    name = "argp-standalone",
+    build_file = "build/kernel/kleaf/argp-standalone.BUILD",
+    path = "external/argp-standalone",
+)
+
+new_kleaf_local_repository(
+    name = "dwarves",
+    build_file = "build/kernel/kleaf/dwarves.BUILD",
+    path = "external/dwarves",
+)
+
 new_kleaf_local_repository(
     name = "libcap",
     build_file = "build/kernel/kleaf/libcap.BUILD",
@@ -37,6 +66,18 @@ new_kleaf_local_repository(
 )
 
 new_kleaf_local_repository(
+    name = "obstack",
+    build_file = "build/kernel/kleaf/obstack.BUILD",
+    path = "external/obstack",
+)
+
+new_kleaf_local_repository(
+    name = "stg",
+    build_file = "build/kernel/kleaf/stg.BUILD",
+    path = "external/stg",
+)
+
+new_kleaf_local_repository(
     name = "lz4",
     build_file = "build/kernel/kleaf/lz4.BUILD",
     path = "external/lz4",
@@ -46,12 +87,6 @@ new_kleaf_local_repository(
     name = "toybox",
     build_file = "build/kernel/kleaf/toybox.BUILD",
     path = "external/toybox",
-)
-
-new_kleaf_local_repository(
-    name = "zlib",
-    build_file = "build/kernel/kleaf/zlib.BUILD",
-    path = "external/zlib",
 )
 
 new_kleaf_local_repository(
@@ -104,8 +139,16 @@ bazel_dep(
     version = "0.0.10",
 )
 bazel_dep(
+    name = "protobuf",
+    version = "29.0",
+)
+bazel_dep(
     name = "rules_cc",
     version = "0.1.0",
+)
+bazel_dep(
+    name = "rules_devicetree",
+    version = "0.1.4",
 )
 bazel_dep(
     name = "rules_pkg",
@@ -124,8 +167,31 @@ bazel_dep(
     version = "0.37.0",
 )
 bazel_dep(
+    name = "rules_rust",
+    version = "0.63.0",
+)
+bazel_dep(
+    name = "rules_rust_bindgen",
+    version = "0.63.0",
+)
+bazel_dep(
     name = "rules_shell",
     version = "0.3.0",
+)
+
+bazel_dep(
+    name = "zstd",
+    version = "1.5.7",
+)
+
+bazel_dep(
+    name = "zlib",
+    version = "1.3.1.bcr.5",
+)
+
+bazel_dep(
+    name = "gbl",
+    dev_dependency = True,
 )
 
 local_path_override(
@@ -154,6 +220,11 @@ local_path_override(
 )
 
 local_path_override(
+    module_name = "rules_devicetree",
+    path = "external/bazel-contrib-rules_devicetree",
+)
+
+local_path_override(
     module_name = "rules_license",
     path = "external/bazelbuild-rules_license",
 )
@@ -169,8 +240,23 @@ local_path_override(
 )
 
 local_path_override(
+    module_name = "rules_rust",
+    path = "external/bazelbuild-rules_rust",
+)
+
+local_path_override(
+    module_name = "rules_rust_bindgen",
+    path = "external/bazelbuild-rules_rust/extensions/bindgen",
+)
+
+local_path_override(
     module_name = "rules_shell",
     path = "external/bazelbuild-rules_shell",
+)
+
+local_path_override(
+    module_name = "zstd",
+    path = "external/zstd",
 )
 
 include("//build/bazel_mgk_rules/bzlmod:mgk_repo.MODULE.bazel")

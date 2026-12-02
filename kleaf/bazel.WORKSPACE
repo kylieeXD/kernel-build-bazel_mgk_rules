@@ -19,6 +19,13 @@ key_value_repo(
     name = "mgk_info",
 )
 
+# Bazel 8's WORKSPACE suffix downloads @rules_cc by default, but Kleaf
+# builds with --config=no_internet. Use the in-tree copy instead.
+local_repository(
+    name = "rules_cc",
+    path = "external/bazelbuild-rules_cc",
+)
+
 load("@mgk_info//:dict.bzl","KERNEL_VERSION")
 #define_kleaf_workspace(common_kernel_package = "@//"+KERNEL_VERSION)
 
