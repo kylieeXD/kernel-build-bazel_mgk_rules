@@ -45,6 +45,13 @@ def _dedupe(lst):
             ret.append(x)
     return ret
 
+def _exclude(lst, excluded):
+    excluded = {x: True for x in excluded}
+    return [x for x in lst if x not in excluded]
+
+def _format_modules(modules, name, kernel_version, build):
+    return ["{}.{}.{}.{}".format(m, name, kernel_version, build) for m in modules]
+
 def get_real_modules_list(common_modules, platform_modules, is_ddk=True):
     real_modules = []
     out_of_tree_platforms_modules = []
@@ -136,6 +143,7 @@ def define_mgk(
         platform_device_userdebug_modules = None,
         device_user_modules = None,
         platform_device_user_modules = None,
+        device_modules_dep_ko = None,
         symbol_list = None,
         additional_symbol_lists = None,
         KMI_white_list = None,
@@ -158,6 +166,7 @@ def define_mgk(
     platform_device_userdebug_modules = platform_device_userdebug_modules or {}
     device_user_modules = device_user_modules or []
     platform_device_user_modules = platform_device_user_modules or {}
+    device_modules_dep_ko = device_modules_dep_ko or []
     additional_symbol_lists = additional_symbol_lists or []
     KMI_white_list = KMI_white_list or []
     dtb_files = dtb_files or []
@@ -437,6 +446,9 @@ def define_mgk(
         kernel_modules_install(
             name = "{}_internal_modules_install.{}".format(name, build),
             kernel_modules = [
+                # In-tree device modules must be installed too; they are not
+                # part of the kernel-6.18 tree built by kernel_build.
+                ":{}_modules.{}".format(name, build),
             ] + select({
                 "//build/bazel_mgk_rules:kernel_version_6.12"     : ["{}.{}.{}.{}".format(m, name, "6.12", build) for m in (kleaf_internal + real_kleaf_device_modules)],
                 "//build/bazel_mgk_rules:kernel_version_6.18"     : ["{}.{}.{}.{}".format(m, name, "6.18", build) for m in (kleaf_internal + real_kleaf_device_modules)],
@@ -540,6 +552,9 @@ def define_mgk(
         kernel_modules_install(
             name = "{}_customer_modules_install.{}".format(name, build),
             kernel_modules = [
+                # In-tree device modules must be installed too; they are not
+                # part of the kernel-6.18 tree built by kernel_build.
+                ":{}_modules.{}".format(name, build),
             ] + select({
                 "//build/bazel_mgk_rules:kernel_version_6.12"     : ["{}.{}.{}.{}".format(m, name, "6.12", build) for m in (kleaf_customer + real_kleaf_device_modules)],
                 "//build/bazel_mgk_rules:kernel_version_6.18"     : ["{}.{}.{}.{}".format(m, name, "6.18", build) for m in (kleaf_customer + real_kleaf_device_modules)],
@@ -614,10 +629,10 @@ def define_mgk(
         outs = real_device_modules + real_device_eng_modules,
         kernel_build = ":{}.eng".format(name),
         deps = select({
-            "//build/bazel_mgk_rules:kernel_version_6.12"     : ["{}.{}.{}.eng".format(m, name, "6.12") for m in (real_kleaf_device_modules + real_kleaf_eng_device_modules)],
-            "//build/bazel_mgk_rules:kernel_version_6.18"     : ["{}.{}.{}.eng".format(m, name, "6.18") for m in (real_kleaf_device_modules + real_kleaf_eng_device_modules)],
-            "//build/bazel_mgk_rules:kernel_version_mainline": ["{}.{}.{}.eng".format(m, name, "mainline") for m in (real_kleaf_device_modules + real_kleaf_eng_device_modules)],
-            "//conditions:default"                           : ["{}.eng".format(m) for m in (real_kleaf_device_modules + real_kleaf_eng_device_modules)],
+            "//build/bazel_mgk_rules:kernel_version_6.12"     : _format_modules(_exclude(real_kleaf_device_modules + real_kleaf_eng_device_modules, device_modules_dep_ko), name, "6.12", "eng"),
+            "//build/bazel_mgk_rules:kernel_version_6.18"     : _format_modules(_exclude(real_kleaf_device_modules + real_kleaf_eng_device_modules, device_modules_dep_ko), name, "6.18", "eng"),
+            "//build/bazel_mgk_rules:kernel_version_mainline": _format_modules(_exclude(real_kleaf_device_modules + real_kleaf_eng_device_modules, device_modules_dep_ko), name, "mainline", "eng"),
+            "//conditions:default"                           : ["{}.eng".format(m) for m in _exclude(real_kleaf_device_modules + real_kleaf_eng_device_modules, device_modules_dep_ko)],
         }),
     )
     kernel_compile_commands(
@@ -631,10 +646,10 @@ def define_mgk(
         outs = real_device_modules + real_device_userdebug_modules,
         kernel_build = ":{}.userdebug".format(name),
         deps = select({
-            "//build/bazel_mgk_rules:kernel_version_6.12"     : ["{}.{}.{}.userdebug".format(m, name, "6.12") for m in (real_kleaf_device_modules + real_kleaf_userdebug_device_modules)],
-            "//build/bazel_mgk_rules:kernel_version_6.18"     : ["{}.{}.{}.userdebug".format(m, name, "6.18") for m in (real_kleaf_device_modules + real_kleaf_userdebug_device_modules)],
-            "//build/bazel_mgk_rules:kernel_version_mainline": ["{}.{}.{}.userdebug".format(m, name, "mainline") for m in (real_kleaf_device_modules + real_kleaf_userdebug_device_modules)],
-            "//conditions:default"                           : ["{}.userdebug".format(m) for m in (real_kleaf_device_modules + real_kleaf_userdebug_device_modules)],
+            "//build/bazel_mgk_rules:kernel_version_6.12"     : _format_modules(_exclude(real_kleaf_device_modules + real_kleaf_userdebug_device_modules, device_modules_dep_ko), name, "6.12", "userdebug"),
+            "//build/bazel_mgk_rules:kernel_version_6.18"     : _format_modules(_exclude(real_kleaf_device_modules + real_kleaf_userdebug_device_modules, device_modules_dep_ko), name, "6.18", "userdebug"),
+            "//build/bazel_mgk_rules:kernel_version_mainline": _format_modules(_exclude(real_kleaf_device_modules + real_kleaf_userdebug_device_modules, device_modules_dep_ko), name, "mainline", "userdebug"),
+            "//conditions:default"                           : ["{}.userdebug".format(m) for m in _exclude(real_kleaf_device_modules + real_kleaf_userdebug_device_modules, device_modules_dep_ko)],
         }),
     )
     kernel_compile_commands(
@@ -652,10 +667,10 @@ def define_mgk(
         outs = real_device_modules + real_device_user_modules,
         kernel_build = ":{}.user".format(name),
         deps = select({
-            "//build/bazel_mgk_rules:kernel_version_6.12"     : ["{}.{}.{}.user".format(m, name, "6.12") for m in (real_kleaf_device_modules + real_kleaf_user_device_modules)],
-            "//build/bazel_mgk_rules:kernel_version_6.18"     : ["{}.{}.{}.user".format(m, name, "6.18") for m in (real_kleaf_device_modules + real_kleaf_user_device_modules)],
-            "//build/bazel_mgk_rules:kernel_version_mainline": ["{}.{}.{}.user".format(m, name, "mainline") for m in (real_kleaf_device_modules + real_kleaf_user_device_modules)],
-            "//conditions:default"                           : ["{}.user".format(m) for m in (real_kleaf_device_modules + real_kleaf_user_device_modules)],
+            "//build/bazel_mgk_rules:kernel_version_6.12"     : _format_modules(_exclude(real_kleaf_device_modules + real_kleaf_user_device_modules, device_modules_dep_ko), name, "6.12", "user"),
+            "//build/bazel_mgk_rules:kernel_version_6.18"     : _format_modules(_exclude(real_kleaf_device_modules + real_kleaf_user_device_modules, device_modules_dep_ko), name, "6.18", "user"),
+            "//build/bazel_mgk_rules:kernel_version_mainline": _format_modules(_exclude(real_kleaf_device_modules + real_kleaf_user_device_modules, device_modules_dep_ko), name, "mainline", "user"),
+            "//conditions:default"                           : ["{}.user".format(m) for m in _exclude(real_kleaf_device_modules + real_kleaf_user_device_modules, device_modules_dep_ko)],
         }),
     )
 
@@ -670,13 +685,12 @@ def define_mgk(
         outs = real_device_modules + real_device_user_modules,
         kernel_build = ":{}.ack".format(name),
         deps = select({
-            "//build/bazel_mgk_rules:kernel_version_6.12"     : ["{}.{}.{}.ack".format(m, name, "6.12") for m in (kleaf_device_modules + kleaf_user_device_modules)],
-            "//build/bazel_mgk_rules:kernel_version_6.18"     : ["{}.{}.{}.ack".format(m, name, "6.18") for m in (kleaf_device_modules + kleaf_user_device_modules)],
-            "//build/bazel_mgk_rules:kernel_version_mainline": ["{}.{}.{}.ack".format(m, name, "mainline") for m in (kleaf_device_modules + kleaf_user_device_modules)],
-            "//conditions:default"                           : ["{}.ack".format(m) for m in (kleaf_device_modules + kleaf_user_device_modules)],
+            "//build/bazel_mgk_rules:kernel_version_6.12"     : _format_modules(_exclude(kleaf_device_modules + kleaf_user_device_modules, device_modules_dep_ko), name, "6.12", "ack"),
+            "//build/bazel_mgk_rules:kernel_version_6.18"     : _format_modules(_exclude(kleaf_device_modules + kleaf_user_device_modules, device_modules_dep_ko), name, "6.18", "ack"),
+            "//build/bazel_mgk_rules:kernel_version_mainline": _format_modules(_exclude(kleaf_device_modules + kleaf_user_device_modules, device_modules_dep_ko), name, "mainline", "ack"),
+            "//conditions:default"                           : ["{}.ack".format(m) for m in _exclude(kleaf_device_modules + kleaf_user_device_modules, device_modules_dep_ko)],
         }),
     )
-
 
 def _mgk_build_config_impl(ctx):
     content = []

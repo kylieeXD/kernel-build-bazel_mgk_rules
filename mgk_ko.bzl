@@ -19,7 +19,8 @@ def define_mgk_ko(
         name,
         srcs = None,
         outs = None,
-        deps = []):
+        deps = [],
+        device_modules_dep = False):
 
     if srcs == None:
         srcs = native.glob(
@@ -59,8 +60,8 @@ def define_mgk_ko(
                     outs = outs,
                     kernel_build = "//{}:{}.{}".format(device_modules_dir, project, build),
                     deps = ([
-                        #"//{}:{}_modules.{}".format(device_modules_dir, project, build),
-                    ] if build != "no_device_ko" else [])
+                        "//{}:{}_modules.{}".format(device_modules_dir, project, build),
+                    ] if device_modules_dep and build != "no_device_ko" else [])
                     + ["{}.{}.{}.{}".format(m, project, version, build) for m in deps]
                     + ["{}.{}.{}.{}".format(m, project, version, build) for m in kleaf_device_modules],
                 )
